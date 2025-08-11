@@ -4,7 +4,6 @@ import {
   convertToModelMessages,
   type LanguageModel,
 } from "ai";
-import { NextResponse } from "next/server";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 
@@ -40,23 +39,15 @@ export async function POST(req: Request) {
       break;
   }
 
-  try {
-    const result = streamText({
-      model: selectedModel,
-      messages: convertToModelMessages(messages),
-      system:
-        "You are a helpful assistant that can answer questions and help with tasks",
-    });
+  const result = streamText({
+    model: selectedModel,
+    messages: convertToModelMessages(messages),
+    system:
+      "You are a helpful assistant that can answer questions and help with tasks",
+  });
 
-    return result.toUIMessageStreamResponse({
-      sendSources: true,
-      sendReasoning: true,
-    });
-  } catch (error) {
-    console.error("Error in API route:", error);
-    return NextResponse.json(
-      { error: "Failed to process request" },
-      { status: 500 }
-    );
-  }
+  return result.toUIMessageStreamResponse({
+    sendSources: true,
+    sendReasoning: true,
+  });
 }

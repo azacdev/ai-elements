@@ -3,7 +3,9 @@
 import type React from "react";
 import { useState } from "react";
 import { useChat } from "@ai-sdk/react";
+import { GlobeIcon } from "lucide-react";
 
+import { cn } from "@/lib/utils";
 import {
   Conversation,
   ConversationContent,
@@ -12,6 +14,7 @@ import {
 import { Message, MessageContent } from "@/components/ai-elements/message";
 import {
   PromptInput,
+  PromptInputButton,
   PromptInputModelSelect,
   PromptInputModelSelectContent,
   PromptInputModelSelectItem,
@@ -38,7 +41,7 @@ import { Loader } from "@/components/ai-elements/loader";
 
 const models = [
   {
-    name: "Google Gemini 2.0",
+    name: "Google Gemini 2.0 Flash",
     value: "google/gemini-2.0-flash",
   },
   {
@@ -47,11 +50,11 @@ const models = [
   },
 ];
 
-const ChatBotDemo = () => {
+export function Chat() {
   const [input, setInput] = useState("");
   const [model, setModel] = useState<string>(models[0].value);
+  const [webSearch, setWebSearch] = useState(false);
   const { messages, sendMessage, status } = useChat();
-
   const hasMessages = messages.length > 0;
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -62,6 +65,7 @@ const ChatBotDemo = () => {
         {
           body: {
             model: model,
+            webSearch: webSearch,
           },
         }
       );
@@ -70,168 +74,158 @@ const ChatBotDemo = () => {
   };
 
   return (
-    <div className="relative h-screen w-full overflow-hidden">
+    <div className="relative p-6 h-screen">
+      {/* Background */}
       <div
-        className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
+        className={cn(
+          "absolute inset-0 transition-opacity duration-700 ease-in-out",
           hasMessages ? "opacity-0 pointer-events-none" : "opacity-100"
-        }`}
+        )}
       >
         <picture className="absolute inset-0 h-full w-full overflow-hidden">
           <img
             className="absolute inset-0 h-full w-full scale-[1.02] object-cover opacity-50 blur-2xl dark:opacity-30"
             alt=""
             aria-hidden="true"
-            src="/gpt5-gradient.png"
+            src="/gpt5-gradient.png?height=1080&width=1920"
             loading="eager"
             fetchPriority="high"
           />
-          <div className="absolute inset-0 h-full w-full bg-gradient-to-b from-transparent to-white dark:to-black"></div>
+          <div className="absolute inset-0 h-full w-full bg-gradient-to-b from-transparent to-white dark:to-black" />
         </picture>
       </div>
-
-      <div
-        className={`flex flex-col items-center justify-center text-center px-6 transition-all duration-700 ease-in-out ${
-          hasMessages
-            ? "opacity-0 translate-y-8 pointer-events-none"
-            : "opacity-100 translate-y-0 pt-32"
-        }`}
-      >
-        <h1 className="text-[28px] leading-[34px] font-normal tracking-[0.38px]">
-          SDK Element
-        </h1>
-        <p className="text-token-text-secondary dark:text-token-text-tertiary max-w-md text-center text-base leading-[24px] font-normal tracking-[-0.32px] text-balance">
-          ChatGPT now has our smartest, fastest, most useful model yet, with
-          thinking built in — so you get the best answer, every time.
-        </p>
-      </div>
-
-      {/* Main content area */}
-      <div className="relative z-10 h-full flex flex-col">
-        <div
-          className={`flex-1 transition-all duration-700 ease-in-out ${
-            hasMessages
-              ? "opacity-100 translate-y-0"
-              : "opacity-0 translate-y-4 pointer-events-none"
-          }`}
-        >
-          {hasMessages && (
-            <div className="max-w-4xl mx-auto px-6 pt-6 h-full">
-              <Conversation className="h-full">
-                <ConversationContent>
-                  {messages.map((message) => (
-                    <div key={message.id}>
-                      {message.role === "assistant" && (
-                        <Sources>
-                          {message.parts.map((part, i) => {
-                            switch (part.type) {
-                              case "source-url":
-                                return (
-                                  <>
-                                    <SourcesTrigger
-                                      count={
-                                        message.parts.filter(
-                                          (part) => part.type === "source-url"
-                                        ).length
-                                      }
-                                    />
-                                    <SourcesContent key={`${message.id}-${i}`}>
-                                      <Source
-                                        key={`${message.id}-${i}`}
-                                        href={part.url}
-                                        title={part.url}
-                                      />
-                                    </SourcesContent>
-                                  </>
-                                );
-                            }
-                          })}
-                        </Sources>
-                      )}
-                      <Message from={message.role} key={message.id}>
-                        <MessageContent>
-                          {message.parts.map((part, i) => {
-                            switch (part.type) {
-                              case "text":
-                                return (
-                                  <Response key={`${message.id}-${i}`}>
-                                    {part.text}
-                                  </Response>
-                                );
-                              case "reasoning":
-                                return (
-                                  <Reasoning
-                                    key={`${message.id}-${i}`}
-                                    className="w-full"
-                                    isStreaming={status === "streaming"}
-                                  >
-                                    <ReasoningTrigger />
-                                    <ReasoningContent>
-                                      {part.text}
-                                    </ReasoningContent>
-                                  </Reasoning>
-                                );
-                              default:
-                                return null;
-                            }
-                          })}
-                        </MessageContent>
-                      </Message>
-                    </div>
-                  ))}
-                  {status === "submitted" && <Loader />}
-                </ConversationContent>
-                <ConversationScrollButton />
-              </Conversation>
+      {/* Chat container */}
+      <div className="relative max-w-4xl mx-auto z-10 flex flex-col-reverse h-full pb-32">
+        <Conversation className="flex-1 overflow-y-auto">
+          <ConversationContent>
+            {messages.map((message) => (
+              <div key={message.id}>
+                {message.role === "assistant" && (
+                  <Sources>
+                    {message.parts.map((part, i) => {
+                      if (part.type === "source-url") {
+                        return (
+                          <>
+                            <SourcesTrigger
+                              count={
+                                message.parts.filter(
+                                  (p) => p.type === "source-url"
+                                ).length
+                              }
+                            />
+                            <SourcesContent key={`${message.id}-${i}`}>
+                              <Source
+                                key={`${message.id}-${i}`}
+                                href={part.url}
+                                title={part.url}
+                              />
+                            </SourcesContent>
+                          </>
+                        );
+                      }
+                      return null;
+                    })}
+                  </Sources>
+                )}
+                <Message from={message.role}>
+                  <MessageContent>
+                    {message.parts.map((part, i) => {
+                      switch (part.type) {
+                        case "text":
+                          return (
+                            <Response key={`${message.id}-${i}`}>
+                              {part.text}
+                            </Response>
+                          );
+                        case "reasoning":
+                          return (
+                            <Reasoning
+                              key={`${message.id}-${i}`}
+                              className="w-full"
+                              isStreaming={status === "streaming"}
+                            >
+                              <ReasoningTrigger />
+                              <ReasoningContent>{part.text}</ReasoningContent>
+                            </Reasoning>
+                          );
+                        default:
+                          return null;
+                      }
+                    })}
+                  </MessageContent>
+                </Message>
+              </div>
+            ))}
+            {status === "submitted" && <Loader />}
+          </ConversationContent>
+          <ConversationScrollButton />
+        </Conversation>
+        <div>
+          {!hasMessages && (
+            <div
+              className="flex flex-col items-center justify-center text-center px-6 pt-32 pb-3 transition-opacity duration-700 ease-in-out space-y-3
+            "
+            >
+              <h1 className="text-[28px] leading-[34px] font-normal tracking-[0.38px]">
+                AI Elements
+              </h1>
+              <p className="text-white/50 max-w-md text-center text-base leading-[24px] font-normal tracking-[-0.32px] text-balance">
+                AI Elements offers prebuilt, composable React components for
+                building fast, customizable AI interfaces with ease.
+              </p>
             </div>
           )}
-        </div>
-
-        {/* Prompt input area */}
-        <div
-          className={`transition-all duration-700 ease-in-out ${
-            hasMessages
-              ? "relative max-w-4xl mx-auto w-full px-6 pb-6"
-              : "absolute inset-x-0 top-[5%] max-w-2xl mx-auto px-6"
-          }`}
-        >
-          <PromptInput onSubmit={handleSubmit} className="w-full">
-            <PromptInputTextarea
-              onChange={(e) => setInput(e.target.value)}
-              value={input}
-              placeholder="Ask anything"
-              className="bg-gray-800/90 border-gray-700 text-white placeholder:text-gray-400 backdrop-blur-sm"
-            />
-            <PromptInputToolbar>
-              <PromptInputTools>
-                <PromptInputModelSelect
-                  onValueChange={(value) => {
-                    setModel(value);
-                  }}
-                  value={model}
-                >
-                  <PromptInputModelSelectTrigger className="bg-transparent border-gray-700 text-gray-300">
-                    <PromptInputModelSelectValue />
-                  </PromptInputModelSelectTrigger>
-                  <PromptInputModelSelectContent className="bg-gray-800 border-gray-700">
-                    {models.map((model) => (
-                      <PromptInputModelSelectItem
-                        key={model.value}
-                        value={model.value}
-                        className="text-gray-300 hover:bg-gray-700"
-                      >
-                        {model.name}
-                      </PromptInputModelSelectItem>
-                    ))}
-                  </PromptInputModelSelectContent>
-                </PromptInputModelSelect>
-              </PromptInputTools>
-              <PromptInputSubmit disabled={!input} status={status} />
-            </PromptInputToolbar>
-          </PromptInput>
+          <div
+            className={cn(
+              "transition-all duration-700 ease-in-out",
+              hasMessages
+                ? "fixed bottom-0 left-0 right-0 p-4 bg-background"
+                : "mt-4"
+            )}
+          >
+            <div className={cn("max-w-4xl mx-auto", hasMessages && "px-2")}>
+              <PromptInput onSubmit={handleSubmit}>
+                <PromptInputTextarea
+                  onChange={(e) => setInput(e.target.value)}
+                  value={input}
+                />
+                <PromptInputToolbar>
+                  <PromptInputTools>
+                    <PromptInputButton
+                      variant={webSearch ? "default" : "ghost"}
+                      onClick={() => setWebSearch(!webSearch)}
+                    >
+                      <GlobeIcon size={16} />
+                      <span>Search</span>
+                    </PromptInputButton>
+                    <PromptInputModelSelect
+                      onValueChange={(value) => {
+                        setModel(value);
+                      }}
+                      value={model}
+                    >
+                      <PromptInputModelSelectTrigger>
+                        <PromptInputModelSelectValue />
+                      </PromptInputModelSelectTrigger>
+                      <PromptInputModelSelectContent>
+                        {models.map((model) => (
+                          <PromptInputModelSelectItem
+                            key={model.value}
+                            value={model.value}
+                          >
+                            {model.name}
+                          </PromptInputModelSelectItem>
+                        ))}
+                      </PromptInputModelSelectContent>
+                    </PromptInputModelSelect>
+                  </PromptInputTools>
+                  <PromptInputSubmit disabled={!input} status={status} />
+                </PromptInputToolbar>
+              </PromptInput>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   );
-};
-
-export default ChatBotDemo;
+}
